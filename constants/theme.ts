@@ -27,6 +27,14 @@ export const Colors = {
   },
 };
 
+export const colors = {
+  primary: '#326BFF',
+  ink: '#14213D',
+  muted: '#708096',
+  background: '#F6F8FC',
+  border: '#E7EBF2',
+};
+
 export const Fonts = Platform.select({
   ios: {
     /** iOS `UIFontDescriptorSystemDesignDefault` */

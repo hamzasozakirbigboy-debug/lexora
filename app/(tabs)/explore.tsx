@@ -1,112 +1,58 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useMemo, useState } from 'react';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppHeader, SectionTitle, StatusPill, Surface } from '@/components/dashboard-ui';
+import { colors } from '@/constants/theme';
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+type School = { id: string; name: string; city: string; students: number; plan: string; status: 'Active' | 'Trial' | 'Past due' | 'Suspended' };
+const initialSchools: School[] = [
+  { id: 'greenwood', name: 'Greenwood High School', city: 'Bengaluru', students: 1248, plan: 'Pro', status: 'Active' },
+  { id: 'xavier', name: 'St. Xavier Academy', city: 'Mumbai', students: 936, plan: 'Growth', status: 'Active' },
+  { id: 'flower', name: 'Little Flower School', city: 'Kochi', students: 684, plan: 'Pro', status: 'Past due' },
+  { id: 'north-point', name: 'North Point Public', city: 'Delhi', students: 512, plan: 'Trial', status: 'Trial' },
+];
 
-export default function TabTwoScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
-  );
+export default function SchoolsScreen() {
+  const [schools, setSchools] = useState(initialSchools);
+  const [query, setQuery] = useState('');
+  const [addOpen, setAddOpen] = useState(false);
+  const [actionsFor, setActionsFor] = useState<School | null>(null);
+  const [name, setName] = useState('');
+  const [city, setCity] = useState('');
+  const [plan, setPlan] = useState('Growth');
+  const rows = useMemo(() => schools.filter((school) => school.name.toLowerCase().includes(query.toLowerCase())), [query, schools]);
+
+  function openAdd() { setName(''); setCity(''); setPlan('Growth'); setAddOpen(true); }
+  function addSchool() {
+    if (!name.trim() || !city.trim()) { Alert.alert('Missing details', 'Enter the school name and city.'); return; }
+    const school: School = { id: `${Date.now()}`, name: name.trim(), city: city.trim(), students: 0, plan, status: 'Trial' };
+    setSchools((current) => [school, ...current]);
+    setAddOpen(false);
+    Alert.alert('School added', `${school.name} has started a trial.`);
+  }
+  function toggleSuspension(school: School) {
+    const suspending = school.status !== 'Suspended';
+    Alert.alert(suspending ? 'Suspend school?' : 'Reactivate school?', suspending ? `${school.name} will lose access until you reactivate it.` : `${school.name} will regain access immediately.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: suspending ? 'Suspend' : 'Reactivate', style: suspending ? 'destructive' : 'default', onPress: () => { setSchools((current) => current.map((item) => item.id === school.id ? { ...item, status: suspending ? 'Suspended' : 'Active' } : item)); setActionsFor(null); } },
+    ]);
+  }
+  function deleteSchool(school: School) {
+    Alert.alert('Delete school permanently?', `${school.name} and its owner-console record will be removed. This cannot be undone.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete permanently', style: 'destructive', onPress: () => { setSchools((current) => current.filter((item) => item.id !== school.id)); setActionsFor(null); } },
+    ]);
+  }
+
+  return <View style={s.screen}><AppHeader/><ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+    <View style={s.heading}><View><Text style={s.title}>Schools</Text><Text style={s.subtitle}>Manage every school on your platform</Text></View><Pressable onPress={openAdd} style={({pressed})=>[s.add,pressed&&s.pressed]}><Ionicons name="add" size={20} color="#fff"/><Text style={s.addText}>Add school</Text></Pressable></View>
+    <View style={s.search}><Ionicons name="search-outline" size={20} color={colors.muted}/><TextInput value={query} onChangeText={setQuery} placeholder="Search schools..." placeholderTextColor={colors.muted} style={s.input}/><Ionicons name="options-outline" size={20} color={colors.ink}/></View>
+    <View style={s.summary}><Text style={s.result}>{rows.length} schools</Text><Text style={s.filter}>All plans</Text></View>
+    <Surface>{rows.map((school,index)=><View key={school.id} style={[s.row,index<rows.length-1&&s.divider]}><View style={s.logo}><Ionicons name="school" size={21} color={colors.primary}/></View><Pressable style={s.flex} onPress={()=>setActionsFor(school)}><Text style={s.name}>{school.name}</Text><Text style={s.detail}>{school.city} · {school.students.toLocaleString()} students</Text><Text style={s.plan}>{school.plan} plan</Text></Pressable><StatusPill label={school.status} status={school.status==='Active'?'success':school.status==='Suspended'||school.status==='Past due'?'danger':'warning'}/><Pressable onPress={()=>setActionsFor(school)} hitSlop={10} style={s.menu}><Ionicons name="ellipsis-vertical" size={20} color={colors.muted}/></Pressable></View>)}</Surface>
+    <SectionTitle title="Portfolio health"/><Surface style={s.insight}><View style={s.insightIcon}><Ionicons name="sparkles-outline" size={22} color={colors.primary}/></View><View style={s.flex}><Text style={s.name}>Subscription health at a glance</Text><Text style={s.detail}>{schools.filter((item)=>item.status==='Active').length} active · {schools.filter((item)=>item.status==='Suspended').length} suspended · {schools.filter((item)=>item.status==='Trial').length} trial</Text></View></Surface>
+  </ScrollView>
+  <Modal visible={addOpen} animationType="slide" transparent onRequestClose={()=>setAddOpen(false)}><Pressable style={s.backdrop} onPress={()=>setAddOpen(false)}><Pressable style={s.sheet} onPress={()=>{}}><View style={s.handle}/><View style={s.modalHead}><View><Text style={s.modalTitle}>Add school</Text><Text style={s.modalNote}>Start a trial and invite its administrator.</Text></View><Pressable onPress={()=>setAddOpen(false)} style={s.close}><Ionicons name="close" size={20} color={colors.ink}/></Pressable></View><Text style={s.label}>School name</Text><TextInput value={name} onChangeText={setName} placeholder="Example Public School" placeholderTextColor="#9AA5B5" style={s.field}/><Text style={s.label}>City</Text><TextInput value={city} onChangeText={setCity} placeholder="Bengaluru" placeholderTextColor="#9AA5B5" style={s.field}/><Text style={s.label}>Subscription plan</Text><View style={s.choices}>{['Starter','Growth','Pro'].map((item)=><Pressable key={item} onPress={()=>setPlan(item)} style={[s.choice,plan===item&&s.choiceActive]}><Text style={[s.choiceText,plan===item&&s.choiceTextActive]}>{item}</Text></Pressable>)}</View><Pressable onPress={addSchool} style={({pressed})=>[s.save,pressed&&s.pressed]}><Text style={s.saveText}>Create school</Text><Ionicons name="arrow-forward" size={18} color="#fff"/></Pressable></Pressable></Pressable></Modal>
+  <Modal visible={!!actionsFor} animationType="fade" transparent onRequestClose={()=>setActionsFor(null)}><Pressable style={s.backdrop} onPress={()=>setActionsFor(null)}><Pressable style={s.actionSheet} onPress={()=>{}}>{actionsFor&&<><View style={s.handle}/><View style={s.actionSchool}><View style={s.logo}><Ionicons name="school" size={21} color={colors.primary}/></View><View style={s.flex}><Text style={s.modalTitle}>{actionsFor.name}</Text><Text style={s.modalNote}>{actionsFor.city} · {actionsFor.plan} plan</Text></View></View><Pressable style={s.actionRow} onPress={()=>toggleSuspension(actionsFor)}><Ionicons name={actionsFor.status==='Suspended'?'play-circle-outline':'pause-circle-outline'} size={22} color={actionsFor.status==='Suspended'?'#188652':'#AC6B0C'}/><View style={s.flex}><Text style={s.actionTitle}>{actionsFor.status==='Suspended'?'Reactivate school':'Suspend school'}</Text><Text style={s.actionNote}>{actionsFor.status==='Suspended'?'Restore access to the school app':'Temporarily block all school access'}</Text></View></Pressable><Pressable style={s.actionRow} onPress={()=>deleteSchool(actionsFor)}><Ionicons name="trash-outline" size={22} color="#C63C48"/><View style={s.flex}><Text style={[s.actionTitle,s.dangerText]}>Delete school</Text><Text style={s.actionNote}>Permanently remove this school</Text></View></Pressable><Pressable style={s.cancel} onPress={()=>setActionsFor(null)}><Text style={s.cancelText}>Cancel</Text></Pressable></>}</Pressable></Pressable></Modal>
+  </View>;
 }
-
-const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
-  },
-  titleContainer: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-});
+const s=StyleSheet.create({screen:{flex:1,backgroundColor:colors.background},content:{padding:20,paddingBottom:120},heading:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},title:{color:colors.ink,fontSize:27,fontWeight:'800'},subtitle:{color:colors.muted,fontSize:13,marginTop:5},add:{backgroundColor:colors.primary,borderRadius:12,paddingHorizontal:13,height:42,alignItems:'center',flexDirection:'row',gap:4},pressed:{opacity:.72},addText:{color:'#fff',fontWeight:'700',fontSize:13},search:{height:50,backgroundColor:'#fff',borderRadius:14,borderWidth:1,borderColor:colors.border,marginTop:22,paddingHorizontal:14,flexDirection:'row',alignItems:'center',gap:10},input:{flex:1,color:colors.ink,fontSize:14},summary:{flexDirection:'row',justifyContent:'space-between',marginVertical:17},result:{color:colors.muted,fontSize:12,fontWeight:'600'},filter:{color:colors.ink,fontSize:12,fontWeight:'700'},row:{padding:14,flexDirection:'row',alignItems:'center',gap:11},divider:{borderBottomWidth:1,borderBottomColor:colors.border},logo:{width:45,height:45,borderRadius:14,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'},flex:{flex:1},name:{color:colors.ink,fontWeight:'700',fontSize:14},detail:{color:colors.muted,fontSize:11,marginTop:4},plan:{color:colors.primary,fontSize:10,fontWeight:'700',marginTop:4},menu:{width:28,height:36,alignItems:'center',justifyContent:'center'},insight:{padding:16,flexDirection:'row',alignItems:'center',gap:12},insightIcon:{width:42,height:42,borderRadius:13,backgroundColor:'#EAF2FF',alignItems:'center',justifyContent:'center'},backdrop:{flex:1,backgroundColor:'rgba(10,20,40,.42)',justifyContent:'flex-end'},sheet:{backgroundColor:'#fff',borderTopLeftRadius:26,borderTopRightRadius:26,padding:22,paddingBottom:36},actionSheet:{backgroundColor:'#fff',borderTopLeftRadius:26,borderTopRightRadius:26,padding:20,paddingBottom:28},handle:{width:40,height:4,borderRadius:2,backgroundColor:'#D9DFE8',alignSelf:'center',marginBottom:20},modalHead:{flexDirection:'row',alignItems:'flex-start',marginBottom:23},modalTitle:{fontSize:21,fontWeight:'800',color:colors.ink},modalNote:{fontSize:12,color:colors.muted,marginTop:5},close:{marginLeft:'auto',width:36,height:36,borderRadius:11,backgroundColor:'#F0F3F8',alignItems:'center',justifyContent:'center'},label:{fontSize:11,fontWeight:'800',color:colors.ink,marginBottom:7,marginTop:12},field:{height:50,borderWidth:1,borderColor:colors.border,borderRadius:13,paddingHorizontal:14,fontSize:14,color:colors.ink,backgroundColor:'#FAFBFD'},choices:{flexDirection:'row',gap:8},choice:{flex:1,height:42,borderWidth:1,borderColor:colors.border,borderRadius:11,alignItems:'center',justifyContent:'center'},choiceActive:{backgroundColor:'#EAF2FF',borderColor:colors.primary},choiceText:{fontSize:12,fontWeight:'700',color:colors.muted},choiceTextActive:{color:colors.primary},save:{height:52,borderRadius:14,backgroundColor:colors.primary,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,marginTop:25},saveText:{color:'#fff',fontSize:14,fontWeight:'800'},actionSchool:{flexDirection:'row',alignItems:'center',gap:12,paddingBottom:15,borderBottomWidth:1,borderBottomColor:colors.border},actionRow:{flexDirection:'row',alignItems:'center',gap:13,paddingVertical:17,borderBottomWidth:1,borderBottomColor:colors.border},actionTitle:{fontSize:14,fontWeight:'800',color:colors.ink},actionNote:{fontSize:11,color:colors.muted,marginTop:4},dangerText:{color:'#C63C48'},cancel:{height:48,borderRadius:13,backgroundColor:'#F0F3F8',alignItems:'center',justifyContent:'center',marginTop:18},cancelText:{fontSize:14,fontWeight:'800',color:colors.ink}});
